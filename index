@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Resource Prediction System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            margin-top: 0.5rem;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 0.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 1rem 2rem;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #7f8c8d;
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .tab-content {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: slideUp 0.4s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            border: 2px solid #e9ecef;
+        }
+        
+        .form-section h3 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #34495e;
+        }
+        
+        input, select, textarea {
+            padding: 0.75rem;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-upload-label {
+            display: block;
+            padding: 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .file-upload-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+        
+        .results-section {
+            display: none;
+            margin-top: 2rem;
+        }
+        
+        .prediction-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .prediction-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .prediction-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .prediction-card h4 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+        
+        .prediction-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .prediction-trend {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+        
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 Hospital Resource Prediction System</h1>
+        <p>Advanced AI-powered forecasting for ICU beds, oxygen supply, and rush hour management</p>
+    </div>
+
+    <div class="container">
+        <nav class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">Dashboard</button>
+            <button class="nav-tab" onclick="showTab('icu-predictor')">ICU Predictor</button>
+            <button class="nav-tab" onclick="showTab('oxygen-predictor')">Oxygen Predictor</button>
+            <button class="nav-tab" onclick="showTab('rush-hour')">Rush Hour Analysis</button>
+            <button class="nav-tab" onclick="showTab('data-upload')">Data Management</button>
+        </nav>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <h2>Real-time Hospital Resource Dashboard</h2>
+            
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="current-icu">23</div>
+                    <div class="stat-label">Current ICU Occupancy</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="oxygen-level">78%</div>
+                    <div class="stat-label">Oxygen Supply Level</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="predicted-rush">14:30</div>
+                    <div class="stat-label">Next Rush Hour</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="capacity-util">65%</div>
+                    <div class="stat-label">Overall Capacity</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>24-Hour Resource Overview</h3>
+                <canvas id="dashboardChart"></canvas>
+            </div>
+
+            <div class="alert alert-warning">
+                ⚠️ <strong>Alert:</strong> ICU capacity expected to reach 85% by 6 PM today. Consider activating overflow protocols.
+            </div>
+        </div>
+
+        <!-- ICU Predictor Tab -->
+        <div id="icu-predictor" class="tab-content">
+            <h2>ICU Bed Occupancy Predictor</h2>
+            
+            <div class="form-section">
+                <h3>Current Hospital Data</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="total-icu-beds">Total ICU Beds</label>
+                        <input type="number" id="total-icu-beds" value="50" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="current-occupancy">Current Occupancy</label>
+                        <input type="number" id="current-occupancy" value="32" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="avg-stay-duration">Avg Stay Duration (hours)</label>
+                        <input type="number" id="avg-stay-duration" value="72" min="1">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="season">Season</label>
+                        <select id="season">
+                            <option value="spring">Spring</option>
+                            <option value="summer">Summer</option>
+                            <option value="autumn">Autumn</option>
+                            <option value="winter">Winter</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="day-type">Day Type</label>
+                        <select id="day-type">
+                            <option value="weekday">Weekday</option>
+                            <option value="weekend">Weekend</option>
+                            <option value="holiday">Holiday</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="external-factors">External Factors</label>
+                        <select id="external-factors">
+                            <option value="normal">Normal Conditions</option>
+                            <option value="epidemic">Disease Outbreak</option>
+                            <option value="accident">Major Accident</option>
+                            <option value="weather">Severe Weather</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="predictICU()">Generate ICU Predictions</button>
+            </div>
+
+            <div class="results-section" id="icu-results">
+                <div class="prediction-cards">
+                    <div class="prediction-card">
+                        <h4>Next 6 Hours</h4>
+                        <div class="prediction-value" id="icu-6h">--</div>
+                        <div class="prediction-trend" id="icu-6h-trend">--</div>
+                    </div>
+                    <div class="prediction-card">
+                        <h4>Next 12 Hours</h4>
+                        <div class="prediction-value" id="icu-12h">--</div>
+                        <div class="prediction-trend" id="icu-12h-trend">--</div>
+                    </div>
+                    <div class="prediction-card">
+                        <h4>Next 24 Hours</h4>
+                        <div class="prediction-value" id="icu-24h">--</div>
+                        <div class="prediction-trend" id="icu-24h-trend">--</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>ICU Occupancy Forecast</h3>
+                    <canvas id="icuChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Oxygen Predictor Tab -->
+        <div id="oxygen-predictor" class="tab-content">
+            <h2>Oxygen Supply Predictor</h2>
+            
+            <div class="form-section">
+                <h3>Oxygen Supply Data</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="oxygen-capacity">Total Oxygen Capacity (L)</label>
+                        <input type="number" id="oxygen-capacity" value="10000" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="current-oxygen">Current Oxygen Level (L)</label>
+                        <input type="number" id="current-oxygen" value="7800" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="ventilator-count">Active Ventilators</label>
+                        <input type="number" id="ventilator-count" value="15" min="0">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="avg-consumption">Avg Hourly Consumption (L/h)</label>
+                        <input type="number" id="avg-consumption" value="120" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="supply-rate">Supply Refill Rate (L/h)</label>
+                        <input type="number" id="supply-rate" value="200" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="emergency-reserve">Emergency Reserve (L)</label>
+                        <input type="number" id="emergency-reserve" value="1500" min="0">
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="predictOxygen()">Generate Oxygen Predictions</button>
+            </div>
+
+            <div class="results-section" id="oxygen-results">
+                <div class="prediction-cards">
+                    <div class="prediction-card">
+                        <h4>Depletion Time</h4>
+                        <div class="prediction-value" id="oxygen-depletion">--</div>
+                        <div class="prediction-trend">Hours remaining</div>
+                    </div>
+                    <div class="prediction-card">
+                        <h4>Critical Level Alert</h4>
+                        <div class="prediction-value" id="oxygen-critical">--</div>
+                        <div class="prediction-trend">Hours to critical</div>
+                    </div>
+                    <div class="prediction-card">
+                        <h4>Recommended Action</h4>
+                        <div class="prediction-value" style="font-size: 1.2rem;" id="oxygen-action">--</div>
+                        <div class="prediction-trend">Immediate steps</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>Oxygen Supply Forecast</h3>
+                    <canvas id="oxygenChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rush Hour Analysis Tab -->
+        <div id="rush-hour" class="tab-content">
+            <h2>Rush Hour & Peak Demand Predictor</h2>
+            
+            <div class="form-section">
+                <h3>Historical Pattern Analysis</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="hospital-type">Hospital Type</label>
+                        <select id="hospital-type">
+                            <option value="general">General Hospital</option>
+                            <option value="trauma">Trauma Center</option>
+                            <option value="cardiac">Cardiac Specialty</option>
+                            <option value="pediatric">Pediatric Hospital</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="location-type">Location</label>
+                        <select id="location-type">
+                            <option value="urban">Urban Area</option>
+                            <option value="suburban">Suburban Area</option>
+                            <option value="rural">Rural Area</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="analysis-date">Analysis Date</label>
+                        <input type="date" id="analysis-date">
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="analyzeRushHours()">Analyze Peak Patterns</button>
+            </div>
+
+            <div class="results-section" id="rush-results">
+                <div class="prediction-cards">
+                    <div class="prediction-card">
+                        <h4>Morning Peak</h4>
+                        <div class="prediction-value" id="morning-peak">--</div>
+                        <div class="prediction-trend">Expected time</div>
+                    </div>
+                    <div class="prediction-card">
+                        <h4>Evening Peak</h4>
+                        <div class="prediction-value" id="evening-peak">--</div>
+                        <div class="prediction-trend">Expected time</div>
+                    </div>
+                    <div class="prediction-card">
+                        <h4>Peak Intensity</h4>
+                        <div class="prediction-value" id="peak-intensity">--</div>
+                        <div class="prediction-trend">% above average</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>24-Hour Demand Pattern</h3>
+                    <canvas id="rushChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Upload Tab -->
+        <div id="data-upload" class="tab-content">
+            <h2>Data Management & Upload</h2>
+            
+            <div class="form-section">
+                <h3>Hospital Database Upload</h3>
+                <p>Upload your hospital's historical data to improve prediction accuracy. Supported formats: CSV, Excel, JSON</p>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>ICU Occupancy Data</label>
+                        <div class="file-upload">
+                            <input type="file" id="icu-data" accept=".csv,.xlsx,.json">
+                            <label for="icu-data" class="file-upload-label">Choose ICU Data File</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Oxygen Consumption Data</label>
+                        <div class="file-upload">
+                            <input type="file" id="oxygen-data" accept=".csv,.xlsx,.json">
+                            <label for="oxygen-data" class="file-upload-label">Choose Oxygen Data File</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Patient Admission Patterns</label>
+                        <div class="file-upload">
+                            <input type="file" id="admission-data" accept=".csv,.xlsx,.json">
+                            <label for="admission-data" class="file-upload-label">Choose Admission Data File</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Emergency Department Data</label>
+                        <div class="file-upload">
+                            <input type="file" id="ed-data" accept=".csv,.xlsx,.json">
+                            <label for="ed-data" class="file-upload-label">Choose ED Data File</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="uploadData()">Upload & Process Data</button>
+                <button class="btn btn-secondary" onclick="exportResults()">Export Predictions</button>
+            </div>
+            
+            <div class="form-section">
+                <h3>Data Quality & Validation</h3>
+                <div id="data-status">
+                    <div class="alert alert-success">✅ System ready - Using sample data for demonstrations</div>
+                </div>
+            </div>
+
+            <div class="loading" id="upload-loading">
+                <div class="loading-spinner"></div>
+                <p>Processing your data...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {};
+        let hospitalData = {
+            icu: { current: 32, capacity: 50 },
+            oxygen: { current: 7800, capacity: 10000 },
+            admissions: [],
+            predictions: {}
+        };
+
+        // Tab Navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            // Initialize charts if needed
+            setTimeout(() => {
+                initializeCharts(tabName);
+            }, 100);
+        }
+
+        // Initialize dashboard on load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDashboard();
+            setCurrentDate();
+        });
+
+        function setCurrentDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('analysis-date').value = today;
+        }
+
+        function initializeDashboard() {
+            // Update real-time stats
+            updateDashboardStats();
+            
+            // Initialize dashboard chart
+            setTimeout(() => {
+                initializeCharts('dashboard');
+            }, 100);
+            
+            // Simulate real-time updates
+            setInterval(updateDashboardStats, 30000);
+        }
+
+        function updateDashboardStats() {
+            // Simulate slight variations in real-time data
+            const icuVariation = Math.floor(Math.random() * 3) - 1;
+            const oxygenVariation = Math.floor(Math.random() * 5) - 2;
+            
+            const currentIcu = Math.max(0, Math.min(hospitalData.icu.capacity, 
+                hospitalData.icu.current + icuVariation));
+            const oxygenLevel = Math.max(0, Math.min(100, 
+                Math.floor((hospitalData.oxygen.current / hospitalData.oxygen.capacity) * 100) + oxygenVariation));
+            
+            document.getElementById('current-icu').textContent = currentIcu;
+            document.getElementById('oxygen-level').textContent = oxygenLevel + '%';
+            
+            const capacity = Math.floor((currentIcu / hospitalData.icu.capacity) * 100);
+            document.getElementById('capacity-util').textContent = capacity + '%';
+            
+            hospitalData.icu.current = currentIcu;
+        }
+
+        function initializeCharts(tabName) {
+            if (tabName === 'dashboard' && !charts.dashboard) {
+                createDashboardChart();
+            }
+        }
+
+        function createDashboardChart() {
+            const ctx = document.getElementById('dashboardChart');
+            if (!ctx) return;
+            
+            const hours = Array.from({length: 24}, (_, i) => i + ':00');
+            const icuData = generateSampleData(24, 20, 45);
+            const oxygenData = generateSampleData(24, 60, 95);
+            
+            charts.dashboard = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: hours,
+                    datasets: [{
+                        label: 'ICU Occupancy %',
+                        data: icuData,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Oxygen Level %',
+                        data: oxygenData,
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: 'Resource Utilization Trends'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        function predictICU() {
+            const totalBeds = parseInt(document.getElementById('total-icu-beds').value);
+            const currentOccupancy = parseInt(document.getElementById('current-occupancy').value);
+            const avgStay = parseInt(document.getElementById('avg-stay-duration').value);
+            const season = document.getElementById('season').value;
+            const dayType = document.getElementById('day-type').value;
+            const externalFactors = document.getElementById('external-factors').value;
+            
+            // Simulate AI prediction algorithm
+            const baseRate = currentOccupancy / totalBeds;
+            const seasonalMultiplier = getSeasonalMultiplier(season);
+            const dayMultiplier = getDayMultiplier(dayType);
+            const factorMultiplier = getFactorMultiplier(externalFactors);
+            
+            const prediction6h = Math.round(Math.min(totalBeds, 
+                currentOccupancy * (1 + (0.1 * seasonalMultiplier * dayMultiplier * factorMultiplier))));
+            const prediction12h = Math.round(Math.min(totalBeds, 
+                currentOccupancy * (1 + (0.15 * seasonalMultiplier * dayMultiplier * factorMultiplier))));
+            const prediction24h = Math.round(Math.min(totalBeds, 
+                currentOccupancy * (1 + (0.25 * seasonalMultiplier * dayMultiplier * factorMultiplier))));
+            
+            // Update prediction cards
+            document.getElementById('icu-6h').textContent = prediction6h;
+            document.getElementById('icu-12h').textContent = prediction12h;
+            document.getElementById('icu-24h').textContent = prediction24h;
+            
+            document.getElementById('icu-6h-trend').textContent = 
+                getTrendText(currentOccupancy, prediction6h);
+            document.getElementById('icu-12h-trend').textContent = 
+                getTrendText(currentOccupancy, prediction12h);
+            document.getElementById('icu-24h-trend').textContent = 
+                getTrendText(currentOccupancy, prediction24h);
+            
+            // Show results
+            document.getElementById('icu-results').style.display = 'block';
+            
+            // Create ICU forecast chart
+            createICUChart(currentOccupancy, [prediction6h, prediction12h, prediction24h]);
+            
+            // Show alerts based on predictions
+            showICUAlerts(prediction24h, totalBeds);
+        }
+
+        function predictOxygen() {
+            const capacity = parseInt(document.getElementById('oxygen-capacity').value);
+            const current = parseInt(document.getElementById('current-oxygen').value);
+            const ventilators = parseInt(document.getElementById('ventilator-count').value);
+            const consumption = parseInt(document.getElementById('avg-consumption').value);
+            const supplyRate = parseInt(document.getElementById('supply-rate').value);
+            const reserve = parseInt(document.getElementById('emergency-reserve').value);
+            
+            // Calculate net consumption rate
+            const netConsumption = consumption + (ventilators * 8) - supplyRate;
+            
+            // Calculate depletion time
+            const depletionTime = Math.max(0, Math.floor((current - reserve) / Math.max(1, netConsumption)));
+            const criticalTime = Math.max(0, Math.floor((current - (reserve * 1.5)) / Math.max(1, netConsumption)));
+            
+            // Determine recommended action
+            let action = "Monitor";
+            if (depletionTime < 12) action = "URGENT REFILL";
+            else if (depletionTime < 24) action = "Schedule Refill";
+            else if (depletionTime < 48) action = "Plan Ahead";
+            
+            // Update prediction cards
+            document.getElementById('oxygen-depletion').textContent = depletionTime + 'h';
+            document.getElementById('oxygen-critical').textContent = criticalTime + 'h';
+            document.getElementById('oxygen-action').textContent = action;
+            
+            // Show results
+            document.getElementById('oxygen-results').style.display = 'block';
+            
+            // Create oxygen forecast chart
+            createOxygenChart(current, netConsumption, capacity);
+            
+            // Show oxygen alerts
+            showOxygenAlerts(depletionTime, criticalTime);
+        }
+
+        function analyzeRushHours() {
+            const hospitalType = document.getElementById('hospital-type').value;
+            const locationType = document.getElementById('location-type').value;
+            const analysisDate = document.getElementById('analysis-date').value;
+            
+            // Simulate rush hour prediction based on hospital and location type
+            const patterns = getRushHourPatterns(hospitalType, locationType);
+            
+            document.getElementById('morning-peak').textContent = patterns.morning;
+            document.getElementById('evening-peak').textContent = patterns.evening;
+            document.getElementById('peak-intensity').textContent = patterns.intensity + '%';
+            
+            // Show results
+            document.getElementById('rush-results').style.display = 'block';
+            
+            // Create rush hour chart
+            createRushHourChart(patterns);
+        }
+
+        function uploadData() {
+            const icuFile = document.getElementById('icu-data').files[0];
+            const oxygenFile = document.getElementById('oxygen-data').files[0];
+            const admissionFile = document.getElementById('admission-data').files[0];
+            const edFile = document.getElementById('ed-data').files[0];
+            
+            if (!icuFile && !oxygenFile && !admissionFile && !edFile) {
+                alert('Please select at least one file to upload.');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('upload-loading').style.display = 'block';
+            
+            // Simulate file processing
+            setTimeout(() => {
+                document.getElementById('upload-loading').style.display = 'none';
+                
+                let statusHtml = '<div class="alert alert-success">✅ Data upload completed successfully!</div>';
+                
+                if (icuFile) statusHtml += '<div class="alert alert-success">📊 ICU data processed: ' + icuFile.name + '</div>';
+                if (oxygenFile) statusHtml += '<div class="alert alert-success">💨 Oxygen data processed: ' + oxygenFile.name + '</div>';
+                if (admissionFile) statusHtml += '<div class="alert alert-success">🏥 Admission data processed: ' + admissionFile.name + '</div>';
+                if (edFile) statusHtml += '<div class="alert alert-success">🚑 Emergency data processed: ' + edFile.name + '</div>';
+                
+                statusHtml += '<div class="alert alert-success">🤖 AI models updated with new data. Prediction accuracy improved!</div>';
+                
+                document.getElementById('data-status').innerHTML = statusHtml;
+            }, 3000);
+        }
+
+        function exportResults() {
+            // Simulate exporting results
+            const data = {
+                timestamp: new Date().toISOString(),
+                predictions: hospitalData.predictions,
+                currentStatus: {
+                    icu: hospitalData.icu,
+                    oxygen: hospitalData.oxygen
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'hospital_predictions_' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Helper functions
+        function getSeasonalMultiplier(season) {
+            const multipliers = {
+                spring: 1.1,
+                summer: 0.9,
+                autumn: 1.0,
+                winter: 1.3
+            };
+            return multipliers[season] || 1.0;
+        }
+
+        function getDayMultiplier(dayType) {
+            const multipliers = {
+                weekday: 1.0,
+                weekend: 0.8,
+                holiday: 0.6
+            };
+            return multipliers[dayType] || 1.0;
+        }
+
+        function getFactorMultiplier(factor) {
+            const multipliers = {
+                normal: 1.0,
+                epidemic: 2.5,
+                accident: 1.8,
+                weather: 1.4
+            };
+            return multipliers[factor] || 1.0;
+        }
+
+        function getTrendText(current, predicted) {
+            const diff = predicted - current;
+            const percentage = Math.abs(Math.round((diff / current) * 100));
+            
+            if (diff > 0) return `↗ +${percentage}% increase`;
+            else if (diff < 0) return `↘ -${percentage}% decrease`;
+            else return "→ No change expected";
+        }
+
+        function getRushHourPatterns(hospitalType, locationType) {
+            const patterns = {
+                general: {
+                    urban: { morning: '8:30 AM', evening: '6:30 PM', intensity: 85 },
+                    suburban: { morning: '9:00 AM', evening: '7:00 PM', intensity: 75 },
+                    rural: { morning: '10:00 AM', evening: '5:30 PM', intensity: 60 }
+                },
+                trauma: {
+                    urban: { morning: '7:00 AM', evening: '10:00 PM', intensity: 95 },
+                    suburban: { morning: '8:00 AM', evening: '9:00 PM', intensity: 80 },
+                    rural: { morning: '9:00 AM', evening: '8:00 PM', intensity: 70 }
+                },
+                cardiac: {
+                    urban: { morning: '6:00 AM', evening: '8:00 PM', intensity: 90 },
+                    suburban: { morning: '7:00 AM', evening: '7:30 PM', intensity: 85 },
+                    rural: { morning: '8:00 AM', evening: '6:30 PM', intensity: 75 }
+                },
+                pediatric: {
+                    urban: { morning: '9:00 AM', evening: '7:00 PM', intensity: 80 },
+                    suburban: { morning: '9:30 AM', evening: '6:30 PM', intensity: 70 },
+                    rural: { morning: '10:00 AM', evening: '6:00 PM', intensity: 65 }
+                }
+            };
+            
+            return patterns[hospitalType][locationType] || patterns.general.urban;
+        }
+
+        function generateSampleData(length, min, max) {
+            return Array.from({length}, () => Math.floor(Math.random() * (max - min + 1)) + min);
+        }
+
+        function createICUChart(current, predictions) {
+            const ctx = document.getElementById('icuChart');
+            if (!ctx) return;
+            
+            if (charts.icu) charts.icu.destroy();
+            
+            const labels = ['Current', '6 Hours', '12 Hours', '24 Hours'];
+            const data = [current, ...predictions];
+            
+            charts.icu = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'ICU Occupancy',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'ICU Bed Occupancy Forecast'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Beds'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createOxygenChart(current, netConsumption, capacity) {
+            const ctx = document.getElementById('oxygenChart');
+            if (!ctx) return;
+            
+            if (charts.oxygen) charts.oxygen.destroy();
+            
+            const hours = Array.from({length: 25}, (_, i) => i);
+            const oxygenLevels = hours.map(hour => Math.max(0, current - (netConsumption * hour)));
+            
+            charts.oxygen = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: hours.map(h => h + 'h'),
+                    datasets: [{
+                        label: 'Oxygen Level (L)',
+                        data: oxygenLevels,
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.2)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Critical Level',
+                        data: Array(25).fill(capacity * 0.15),
+                        borderColor: '#e74c3c',
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Oxygen Supply Forecast'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Oxygen (Liters)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createRushHourChart(patterns) {
+            const ctx = document.getElementById('rushChart');
+            if (!ctx) return;
+            
+            if (charts.rush) charts.rush.destroy();
+            
+            const hours = Array.from({length: 24}, (_, i) => i);
+            const demandData = hours.map(hour => {
+                // Simulate demand pattern based on typical hospital usage
+                if (hour >= 6 && hour <= 10) return 60 + Math.random() * 40; // Morning peak
+                else if (hour >= 14 && hour <= 18) return 70 + Math.random() * 30; // Afternoon
+                else if (hour >= 18 && hour <= 22) return 80 + Math.random() * 20; // Evening peak
+                else if (hour >= 22 || hour <= 6) return 20 + Math.random() * 30; // Night
+                else return 40 + Math.random() * 20; // Default
+            });
+            
+            charts.rush = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: hours.map(h => h + ':00'),
+                    datasets: [{
+                        label: 'Demand Intensity (%)',
+                        data: demandData,
+                        backgroundColor: hours.map((h, i) => {
+                            if (demandData[i] > 80) return 'rgba(231, 76, 60, 0.8)';
+                            else if (demandData[i] > 60) return 'rgba(241, 196, 15, 0.8)';
+                            else return 'rgba(102, 126, 234, 0.8)';
+                        }),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '24-Hour Demand Pattern Analysis'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Demand Intensity (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showICUAlerts(prediction, totalBeds) {
+            const utilizationRate = (prediction / totalBeds) * 100;
+            const alertContainer = document.getElementById('icu-results');
+            
+            let alertHtml = '';
+            if (utilizationRate >= 95) {
+                alertHtml = '<div class="alert alert-danger">🚨 <strong>Critical Alert:</strong> ICU capacity will exceed 95%. Activate overflow protocols immediately!</div>';
+            } else if (utilizationRate >= 85) {
+                alertHtml = '<div class="alert alert-warning">⚠️ <strong>Warning:</strong> High ICU utilization expected. Prepare additional resources.</div>';
+            } else if (utilizationRate >= 70) {
+                alertHtml = '<div class="alert alert-success">ℹ️ <strong>Advisory:</strong> Moderate ICU utilization. Monitor closely.</div>';
+            }
+            
+            if (alertHtml) {
+                alertContainer.insertAdjacentHTML('beforeend', alertHtml);
+            }
+        }
+
+        function showOxygenAlerts(depletionTime, criticalTime) {
+            const alertContainer = document.getElementById('oxygen-results');
+            
+            let alertHtml = '';
+            if (depletionTime < 6) {
+                alertHtml = '<div class="alert alert-danger">🚨 <strong>Emergency:</strong> Oxygen supply critically low! Immediate action required.</div>';
+            } else if (depletionTime < 12) {
+                alertHtml = '<div class="alert alert-danger">🔴 <strong>Urgent:</strong> Oxygen supply will be depleted within 12 hours. Schedule emergency refill.</div>';
+            } else if (depletionTime < 24) {
+                alertHtml = '<div class="alert alert-warning">⚠️ <strong>Warning:</strong> Oxygen supply needs attention within 24 hours.</div>';
+            }
+            
+            if (alertHtml) {
+                alertContainer.insertAdjacentHTML('beforeend', alertHtml);
+            }
+        }
+    </script>
+</body>
+</html>
